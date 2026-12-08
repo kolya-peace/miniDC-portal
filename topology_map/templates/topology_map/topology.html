@@ -1,20 +1,48 @@
 {% load static %}
-<!DOCTYPE html><html lang="ru" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark light"><title>Топология — MiniDC</title><link rel="stylesheet" href="{% static 'portal/style.css' %}"><link rel="stylesheet" href="{% static 'topology_map/topology.css' %}"><script src="{% static 'portal/theme.js' %}" defer></script><script src="{% static 'topology_map/vendor/panzoom.min.js' %}" defer></script><script src="{% static 'topology_map/topology.js' %}" defer></script></head>
-<body><a class="skip-link" href="#topology-main">К содержимому</a>
-<aside class="sidebar" aria-label="Навигация по порталу">
-<a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true">◈</span><span>MiniDC<span class="brand-subtitle"> / portal</span></span></a>
-<div class="sidebar-label">НАВИГАЦИЯ <span>01 — 03</span></div><nav class="navigation" aria-label="Разделы"><a href="{% url 'home' %}"><span class="nav-number">01</span> Обзор <span class="nav-arrow">↗</span></a><a href="{% url 'topology' %}" aria-current="page"><span class="nav-number">02</span> Топология <span class="nav-arrow">↗</span></a><a href="{% url 'home' %}#services"><span class="nav-number">03</span> Сервисы <span class="nav-arrow">↗</span></a></nav>
-<div class="sidebar-bottom"><button type="button" class="theme-toggle" aria-pressed="false" hidden><span class="theme-icon" aria-hidden="true">◐</span><span class="theme-label">Светлая тема</span><span class="theme-shortcut" aria-hidden="true">↗</span></button><div class="sidebar-note"><span>MINIDC / PORTFOLIO</span><p>Инфраструктура как код.<br>Командный pet-проект.</p></div></div></aside>
-<main class="main" id="topology-main"><div class="content map-content"><div class="topline"><span>MINIDC / ИНФРАСТРУКТУРА</span><span>ТОПОЛОГИЯ / 02</span></div>
-<header class="map-hero"><p class="eyebrow muted">02 / ПОДКЛЮЧЕНИЯ</p><h1>Топология<span> проекта.</span></h1><p>Визуальная иерархия опубликованных объектов и их подключений. Разверните карточку, чтобы увидеть интерфейсы.</p><p class="map-note">Уровень и цветная область задаются вручную. Общий bridge не означает общую VLAN, доступность или маршрут.</p></header>
-<section class="map-section" aria-labelledby="map-title"><div class="section-heading"><div><p class="eyebrow muted">СХЕМА / ИНФРАСТРУКТУРА</p><h2 id="map-title">Карта подключений</h2></div></div>
-<div class="map-tools"><div class="bridge-filters" aria-label="Фильтр по bridge"><button type="button" data-filter="all" aria-pressed="true" hidden>Все</button>{% for bridge in bridges %}<button type="button" data-filter="{{ bridge.id }}" aria-pressed="false" hidden><span class="dot" style="--marker:{{ bridge.color }}" aria-hidden="true"></span>{{ bridge.name }}</button>{% endfor %}</div><div class="map-actions"><button type="button" data-action="open" hidden>Развернуть все</button><button type="button" data-action="close" hidden>Свернуть все</button></div></div><p class="map-status" role="status" aria-live="polite"></p>
-<div id="map-shell" class="map-shell"><div class="map-toolbar" aria-label="Управление масштабом и видом">
-<button type="button" data-map-action="zoom-in" hidden aria-label="Увеличить">+</button>
-<button type="button" data-map-action="zoom-out" hidden aria-label="Уменьшить">−</button>
-<button type="button" data-map-action="fit" hidden>Показать всё</button>
-<button type="button" data-map-action="fullscreen" hidden>На весь экран</button>
-</div>
-<div class="map-viewport" id="map-viewport" tabindex="0" aria-label="Область просмотра топологии"><p class="map-viewport-help">Перетаскивайте фон; масштаб — кнопками + / −. Углом блока можно изменить его размер.</p><div class="map-diagram" id="map-diagram"><svg class="map-lines" aria-hidden="true"></svg><div class="map-levels">{% for level in levels %}<section class="map-level"><h3>УРОВЕНЬ {{ level.level }}</h3><div class="map-buckets">{% for bucket in level.buckets %}<section class="map-group{% if not bucket.group.id %} map-ungrouped{% endif %}" style="--group-color:{{ bucket.group.color }}">{% if bucket.group.id %}<h4>{{ bucket.group.name }}</h4>{% endif %}<div class="map-cards">{% for item in bucket.items %}<article class="map-card panzoom-exclude" data-item-id="{{ item.id }}"><details><summary class="panzoom-exclude"><span class="map-summary"><small>{{ item.kind }}</small><strong>{{ item.name }}</strong>{% if item.vmid != None %}<small>VMID {{ item.vmid }}</small>{% endif %}</span><span class="sign" aria-hidden="true"></span></summary><div class="map-details"><p>{{ item.description|default:"Описание не добавлено." }}</p>{% if item.ports %}<h5>Подключения</h5>{% for port in item.ports %}<div class="map-interface"><span>{{ port.name }}</span><span>{% if port.bridge %}{{ port.bridge.name }}{% else %}Bridge не указан{% endif %}</span>{% if port.ip %}<span>{{ port.ip }}</span>{% endif %}</div>{% endfor %}{% endif %}</div></details><div class="map-ports">{% for port in item.ports %}{% if port.bridge %}<span class="map-port" data-bridge-id="{{ port.bridge.id }}" style="--marker:{{ port.bridge.color }}"><span class="dot" aria-hidden="true"></span>{{ port.name }} / {{ port.bridge.name }}</span>{% else %}<span class="map-port">{{ port.name }} / без bridge</span>{% endif %}{% endfor %}</div></article>{% endfor %}</div></section>{% endfor %}</div></section>{% empty %}<p>Нет опубликованных объектов.</p>{% endfor %}</div></div></div></div>
-{{ external_links|json_script:"map-external-links" }}
-<p class="map-caption">Цветные линии — общий bridge; пунктир — явно созданная внешняя связь. Цветные области — визуальные группы. Схема не определяет VLAN, доступность и маршрут пакетов.</p></section><footer class="footer"><span>© MINIDC / КОМАНДНЫЙ PET-ПРОЕКТ</span><span>PROXMOX · TERRAFORM · ANSIBLE</span></footer></div></main></body></html>
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark light">
+  <title>Топология — MiniDC</title>
+  <link rel="stylesheet" href="{% static 'portal/style.css' %}">
+  <link rel="stylesheet" href="{% static 'topology_map/topology.css' %}?v=signed-space-20261209">
+  <script src="{% static 'portal/theme.js' %}" defer></script>
+  <script src="{% static 'topology_map/vendor/panzoom.min.js' %}?v=signed-space-20261209" defer></script>
+  <script src="{% static 'topology_map/topology.js' %}?v=signed-space-20261209" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#topology-main">К содержимому</a>
+  <aside class="sidebar" aria-label="Навигация по порталу">
+    <a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true">◈</span><span>MiniDC<span class="brand-subtitle"> / portal</span></span></a>
+    <div class="sidebar-label">НАВИГАЦИЯ <span>01 — 03</span></div>
+    <nav class="navigation" aria-label="Разделы"><a href="{% url 'home' %}"><span class="nav-number">01</span> Обзор <span class="nav-arrow">↗</span></a><a href="{% url 'topology' %}" aria-current="page"><span class="nav-number">02</span> Топология <span class="nav-arrow">↗</span></a><a href="{% url 'home' %}#services"><span class="nav-number">03</span> Сервисы <span class="nav-arrow">↗</span></a></nav>
+    <div class="sidebar-bottom"><button type="button" class="theme-toggle" aria-pressed="false" hidden><span class="theme-icon" aria-hidden="true">◐</span><span class="theme-label">Светлая тема</span><span class="theme-shortcut" aria-hidden="true">↗</span></button><div class="sidebar-note"><span>MINIDC / PORTFOLIO</span><p>Инфраструктура как код.<br>Командный pet-проект.</p></div></div>
+  </aside>
+  <main class="main" id="topology-main"><div class="content map-content">
+    <div class="topline"><span>MINIDC / ИНФРАСТРУКТУРА</span><span>ТОПОЛОГИЯ / 03</span></div>
+    <header class="map-hero"><p class="eyebrow muted">02 / ПОДКЛЮЧЕНИЯ</p><h1>Топология<span> проекта.</span></h1><p>Свободное пространство опубликованных объектов и их подключений. Разверните карточку, чтобы увидеть интерфейсы.</p><p class="map-note">Общий bridge не означает общую VLAN, доступность или маршрут.</p></header>
+    <section class="map-section" aria-labelledby="map-title"><div class="section-heading"><div><p class="eyebrow muted">СХЕМА / ИНФРАСТРУКТУРА</p><h2 id="map-title">Карта подключений</h2></div></div>
+      <div class="map-tools"><div class="bridge-filters" aria-label="Фильтр по bridge"><button type="button" data-filter="all" aria-pressed="true" hidden>Все</button>{% for bridge in bridges %}<button type="button" data-filter="{{ bridge.id }}" aria-pressed="false" hidden><span class="dot" style="--marker:{{ bridge.color }}" aria-hidden="true"></span>{{ bridge.name }}</button>{% endfor %}</div><div class="map-actions"><button type="button" data-action="open" hidden>Развернуть все</button><button type="button" data-action="close" hidden>Свернуть все</button></div></div>
+      <div id="map-shell" class="map-shell">
+        <div class="map-toolbar" aria-label="Управление схемой"><button type="button" data-map-action="zoom-in" hidden aria-label="Увеличить">+</button><button type="button" data-map-action="zoom-out" hidden aria-label="Уменьшить">−</button><button type="button" data-map-action="fit" hidden>Показать всё</button><button type="button" data-map-action="fullscreen" hidden>На весь экран</button>{% if can_edit_layout %}<button type="button" data-map-action="edit" hidden>Редактировать</button><button type="button" data-map-action="save" hidden>Сохранить</button><button type="button" data-map-action="cancel" hidden>Отменить</button><form id="map-csrf" hidden>{% csrf_token %}</form>{% endif %}</div>
+        <p class="map-status" role="status" aria-live="polite"></p>
+        <div class="map-viewport" id="map-viewport" tabindex="0" aria-label="Область просмотра топологии"><p class="map-viewport-help">Перетаскивайте фон для перемещения; колесо мыши меняет масштаб.</p>
+          <div class="map-diagram" id="map-diagram" data-save-url="{% url 'save_topology_layout' %}" data-editable="{{ can_edit_layout|yesno:'true,false' }}">
+            <svg class="map-lines" aria-hidden="true"></svg>
+            <div class="map-buckets">
+              {% for bucket in buckets %}
+                {% if bucket.group.id %}
+                  <section class="map-group" data-layout-key="group-{{ bucket.group.id }}" style="--group-color:{{ bucket.group.color }}"><div class="group-title"><h4>{{ bucket.group.name }}</h4>{% if can_edit_layout %}<button type="button" class="map-drag panzoom-exclude" aria-label="Переместить группу {{ bucket.group.name }}" hidden>⠿</button>{% endif %}</div><div class="map-cards">{% for item in bucket.items %}{% include 'topology_map/_card.html' %}{% endfor %}</div></section>
+                {% else %}
+                  {% for item in bucket.items %}{% include 'topology_map/_card.html' %}{% endfor %}
+                {% endif %}
+              {% empty %}<p class="map-empty">Нет опубликованных объектов.</p>{% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {{ external_links|json_script:"map-external-links" }}{{ layout|json_script:"map-layout" }}
+      <p class="map-caption">Цветные линии — общий bridge; пунктир — явно созданная внешняя связь. Цветные области — визуальные группы. Схема не определяет VLAN, доступность и маршрут пакетов.</p>
+    </section><footer class="footer"><span>© MINIDC / КОМАНДНЫЙ PET-ПРОЕКТ</span><span>PROXMOX · TERRAFORM · ANSIBLE</span></footer>
+  </div></main>
+</body></html>

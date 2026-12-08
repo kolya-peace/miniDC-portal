@@ -81,3 +81,14 @@ class ExternalConnection(models.Model):
 
     def __str__(self):
         return f"{self.node} — {self.external}"
+
+
+class TopologyCanvasState(models.Model):
+    """Единственный снимок ручного размещения; сетевые модели не изменяются."""
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    revision = models.PositiveIntegerField(default=0)
+    positions = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        verbose_name = "Расположение топологии"
+        verbose_name_plural = "Расположение топологии"

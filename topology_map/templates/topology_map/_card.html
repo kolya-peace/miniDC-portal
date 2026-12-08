@@ -1,0 +1,8 @@
+<article class="map-card panzoom-exclude" data-item-id="{{ item.id }}" data-layout-key="{{ item.id }}">
+  {% if can_edit_layout %}<button type="button" class="map-drag card-drag" aria-label="Переместить {{ item.name }}" hidden>⠿</button>{% endif %}
+  <details><summary><span class="map-summary"><small>{{ item.kind }}</small><strong>{{ item.name }}</strong>{% if item.vmid != None %}<small>VMID {{ item.vmid }}</small>{% endif %}</span><span class="sign" aria-hidden="true"></span></summary>
+    <div class="map-details"><p>{{ item.description|default:"Описание не добавлено." }}</p>{% if item.ports %}<h5>Подключения</h5>{% for port in item.ports %}<div class="map-interface"><span>{{ port.name }}</span><span>{% if port.bridge %}{{ port.bridge.name }}{% else %}Bridge не указан{% endif %}</span>{% if port.ip %}<span>{{ port.ip }}</span>{% endif %}</div>{% endfor %}{% endif %}</div>
+  </details>
+  <div class="map-ports">{% for port in item.ports %}{% if port.bridge %}<span class="map-port" data-bridge-id="{{ port.bridge.id }}" style="--marker:{{ port.bridge.color }}"><span class="dot" aria-hidden="true"></span>{{ port.name }} / {{ port.bridge.name }}</span>{% else %}<span class="map-port">{{ port.name }} / без bridge</span>{% endif %}{% endfor %}</div>
+  {% if can_edit_layout %}<button type="button" class="map-resize" aria-label="Изменить размер {{ item.name }}" title="Изменить размер" hidden>◢</button>{% endif %}
+</article>

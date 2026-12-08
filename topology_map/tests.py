@@ -41,7 +41,7 @@ class MapTests(TestCase):
         self.assertNotContains(response, "192.0.2.1")
         self.assertEqual(len(response.context["bridges"]), 1)
 
-    def test_host_is_ordered_at_assigned_level_and_visible_group(self):
+    def test_host_is_placed_in_visible_group_without_levels(self):
         from portal.models import Host
         from .models import HostPlacement
 
@@ -50,8 +50,75 @@ class MapTests(TestCase):
         HostPlacement.objects.create(host=host, group=group, level=8, order=2)
         response = self.client.get(reverse("topology"))
         self.assertContains(response, "test-group")
-        self.assertEqual(response.context["levels"][0]["level"], 8)
+        self.assertEqual(response.context["buckets"][0]["group"]["name"], "test-group")
         self.assertContains(response, "test-host")
         group.is_published = False
         group.save()
         self.assertNotContains(self.client.get(reverse("topology")), "test-group")
+
+
+class CanvasSaveTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from portal.models import Host
+        self.admin = get_user_model().objects.create_superuser(username="admin-test", password="test-pass-12345")
+        self.viewer = get_user_model().objects.create_user(username="viewer-test", password="test-pass-12345")
+        self.host = Host.objects.create(name="visible", vmid=9801, host_type="vm", is_published=True)
+        self.key = f"host-{self.host.pk}"
+        self.url = reverse("save_topology_layout")
+
+    def send(self, revision=0, positions=None):
+        import json
+        if positions is None:
+            positions = {self.key: {"x": 100, "y": 150, "w": 260, "h": 90}}
+        return self.client.post(self.url, data=json.dumps({"revision": revision, "positions": positions}), content_type="application/json")
+
+    def test_viewer_and_anonymous_cannot_save(self):
+        self.assertEqual(self.send().status_code, 403)
+        self.client.force_login(self.viewer)
+        self.assertEqual(self.send().status_code, 403)
+
+    def test_save_reload_and_optimistic_conflict(self):
+        from .models import TopologyCanvasState
+        self.client.force_login(self.admin)
+        self.assertEqual(self.send().status_code, 200)
+        state = TopologyCanvasState.objects.get(pk=1)
+        self.assertEqual(state.revision, 1)
+        self.assertEqual(state.positions[self.key]["x"], 100)
+        self.assertEqual(self.send().status_code, 409)
+        self.assertEqual(self.client.get(reverse("topology")).context["layout"]["positions"][self.key]["y"], 150)
+
+    def test_invalid_or_hidden_object_does_not_save(self):
+        from portal.models import Host
+        self.client.force_login(self.admin)
+        hidden = Host.objects.create(name="hidden", vmid=9802, host_type="vm", is_published=False)
+        bad = {f"host-{hidden.pk}": {"x":0,"y":0,"w":260,"h":90}}
+        self.assertEqual(self.send(positions=bad).status_code, 400)
+        bad = {self.key: {"x":-20001,"y":0,"w":260,"h":90}}
+        self.assertEqual(self.send(positions=bad).status_code, 400)
+
+    def test_csrf_required_for_session(self):
+        import json
+        from django.test import Client
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.admin)
+        payload = {"revision":0,"positions":{self.key:{"x":1,"y":1,"w":260,"h":90}}}
+        self.assertEqual(client.post(self.url, data=json.dumps(payload), content_type="application/json").status_code, 403)
+
+    def test_negative_coordinates_round_trip_for_host_and_group(self):
+        from .models import HostPlacement
+        group = DisplayGroup.objects.create(name="signed-group", is_published=True)
+        HostPlacement.objects.create(host=self.host, group=group)
+        self.client.force_login(self.admin)
+        positions = {
+            self.key: {"x": 20, "y": 45, "w": 260, "h": 90},
+            f"group-{group.pk}": {"x": -450, "y": -350, "w": 600, "h": 300},
+        }
+        self.assertEqual(self.send(positions=positions).status_code, 200)
+        response = self.client.get(reverse("topology"))
+        self.assertEqual(response.context["layout"]["positions"], positions)
+        HostPlacement.objects.filter(host=self.host).delete()
+        positions = {self.key: {"x": -320, "y": -240, "w": 260, "h": 90}}
+        self.assertEqual(self.send(revision=1, positions=positions).status_code, 200)
+        response = self.client.get(reverse("topology"))
+        self.assertEqual(response.context["layout"]["positions"][self.key], positions[self.key])
