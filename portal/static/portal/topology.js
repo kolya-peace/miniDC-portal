@@ -5,9 +5,8 @@
     const filters = [...document.querySelectorAll('.bridge-filter')];
     const buttons = [...document.querySelectorAll('.topology-controls button')];
     const hosts = [...diagram.querySelectorAll('[data-host]')];
-    const bridges = [...diagram.querySelectorAll('.bridge-node')];
     const notice = document.querySelector('.filter-notice');
-    const namespace = 'http://www.w3.org/2000/svg';
+    const ns = 'http://www.w3.org/2000/svg';
     let selected = 'all';
     let frame = null;
 
@@ -16,34 +15,46 @@
         layer.replaceChildren();
         const box = diagram.getBoundingClientRect();
         layer.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+        const groups = new Map();
         for (const host of hosts) {
             if (host.hidden) continue;
+            const rect = host.getBoundingClientRect();
+            // Учитываем каждый хост один раз на bridge, даже при нескольких интерфейсах.
+            const seen = new Set();
             for (const port of host.querySelectorAll('.port[data-bridge-id]')) {
-                const node = document.getElementById(`bridge-${port.dataset.bridgeId}`);
-                if (!node) continue;
-                const a = node.getBoundingClientRect();
-                const b = port.getBoundingClientRect();
-                const x1 = a.right - box.left, y1 = a.top + a.height / 2 - box.top;
-                const x2 = b.left - box.left, y2 = b.top + b.height / 2 - box.top;
-                const middle = x1 + (x2 - x1) / 2;
-                const line = document.createElementNS(namespace, 'path');
-                line.setAttribute('d', `M ${x1} ${y1} H ${middle} V ${y2} H ${x2}`);
-                line.setAttribute('stroke', getComputedStyle(node).getPropertyValue('--bridge-color').trim());
-                line.classList.add('connection');
-                if (selected !== 'all' && selected !== port.dataset.bridgeId) line.classList.add('dim');
-                layer.append(line);
+                const id = port.dataset.bridgeId;
+                if (seen.has(id)) continue;
+                seen.add(id);
+                if (!groups.has(id)) groups.set(id, {color: getComputedStyle(port).getPropertyValue('--bridge-color').trim(), points: []});
+                groups.get(id).points.push({x: rect.left + rect.width / 2 - box.left, y: rect.top + rect.height / 2 - box.top, top: rect.top - box.top});
             }
+        }
+        function line(a, b, color, dim) {
+            const element = document.createElementNS(ns, 'line');
+            for (const [k,v] of Object.entries({x1:a.x, y1:a.y, x2:b.x, y2:b.y, stroke:color})) element.setAttribute(k, v);
+            element.classList.add('connection');
+            if (dim) element.classList.add('dim');
+            layer.append(element);
+        }
+        for (const [id, group] of groups) {
+            const points = group.points, dim = selected !== 'all' && selected !== id;
+            if (points.length === 2) line(points[0], points[1], group.color, dim);
+            if (points.length >= 3) {
+                const hub = {x: points.reduce((v,p) => v + p.x, 0) / points.length, y: Math.max(12, Math.min(...points.map(p => p.top)) - 18)};
+                for (const point of points) line(point, hub, group.color, dim);
+                const circle = document.createElementNS(ns, 'circle');
+                for (const [k,v] of Object.entries({cx:hub.x, cy:hub.y, r:5, fill:group.color})) circle.setAttribute(k, v);
+                circle.classList.add('junction');
+                if (dim) circle.classList.add('dim');
+                layer.append(circle);
+            }
+            // Для одного хоста нет другого конца линии; информация остаётся в подписи порта.
         }
     }
     function schedule() { if (frame === null) frame = requestAnimationFrame(redraw); }
     function applyFilter(id) {
         selected = id;
-        for (const filter of filters) {
-            const active = filter.dataset.filter === id;
-            filter.classList.toggle('active', active);
-            filter.setAttribute('aria-pressed', String(active));
-        }
-        for (const bridge of bridges) bridge.classList.toggle('dim', id !== 'all' && bridge.dataset.bridgeId !== id);
+        for (const filter of filters) { const active = filter.dataset.filter === id; filter.classList.toggle('active', active); filter.setAttribute('aria-pressed', String(active)); }
         let count = 0;
         for (const host of hosts) {
             const ports = [...host.querySelectorAll('.port[data-bridge-id]')];

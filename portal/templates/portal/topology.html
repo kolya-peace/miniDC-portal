@@ -32,11 +32,11 @@
       <header class="topology-hero">
         <p class="eyebrow muted">02 / ПОДКЛЮЧЕНИЯ</p>
         <h1>Топология<span> проекта.</span></h1>
-        <p class="topology-intro">Подключения опубликованных VM и LXC к Proxmox bridge. Выберите bridge, чтобы выделить связанные хосты, или раскройте карточку для просмотра интерфейсов.</p>
-        <p class="topology-caveat">Линия показывает подключение интерфейса к bridge. VLAN, маршрутизация и сетевой доступ на этой схеме не определяются.</p>
+        <p class="topology-intro">Хосты связаны линиями по общим Proxmox bridge. Выберите bridge, чтобы выделить подключения, или раскройте карточку хоста для просмотра интерфейсов.</p>
+        <p class="topology-caveat">Линия означает общий bridge, а не физический кабель или подтверждённую сетевую доступность. VLAN и правила межсетевого экрана здесь не учитываются.</p>
       </header>
       <section class="topology-section-v2" aria-labelledby="map-title">
-        <div class="section-heading"><div><p class="eyebrow muted">BRIDGE / ИНТЕРФЕЙСЫ</p><h2 id="map-title">Карта подключений</h2></div><span class="heading-note">ДАННЫЕ ИЗ КАТАЛОГА</span></div>
+        <div class="section-heading"><div><p class="eyebrow muted">BRIDGE / ИНТЕРФЕЙСЫ</p><h2 id="map-title">Схема хостов</h2></div><span class="heading-note">ДАННЫЕ ИЗ КАТАЛОГА</span></div>
         <div class="topology-tools">
           <div class="bridge-filters" aria-label="Фильтр по bridge">
             <button type="button" class="bridge-filter active" data-filter="all" aria-pressed="true" hidden>Все</button>
@@ -47,12 +47,6 @@
         <p class="filter-notice" role="status" aria-live="polite"></p>
         <div class="diagram" id="topology-diagram">
           <svg class="connection-layer" aria-hidden="true"></svg>
-          <section class="diagram-column bridge-column" aria-labelledby="bridges-title">
-            <h3 id="bridges-title" class="column-title">01 / PROXMOX BRIDGES</h3>
-            {% for bridge in bridges %}
-              <div class="bridge-node" id="bridge-{{ bridge.id }}" data-bridge-id="{{ bridge.id }}" style="--bridge-color: {{ bridge.color }}"><span class="legend-dot" aria-hidden="true"></span><span><strong>{{ bridge.name }}</strong><small>Proxmox bridge</small></span><span class="bridge-glyph" aria-hidden="true">◇</span></div>
-            {% empty %}<p class="diagram-empty">У опубликованных хостов нет интерфейсов, связанных с bridge.</p>{% endfor %}
-          </section>
           <section class="diagram-column host-column" aria-labelledby="hosts-title">
             <h3 id="hosts-title" class="column-title">02 / ХОСТЫ</h3>
             {% for host in hosts %}
@@ -72,7 +66,7 @@
             {% empty %}<p class="diagram-empty">Опубликованных хостов пока нет. Включите «Показывать на сайте» в админке.</p>{% endfor %}
           </section>
         </div>
-        <p class="topology-caption">Положение элементов условное. Цвета помогают отличать bridge и не обозначают VLAN или состояние устройств.</p>
+        <p class="topology-caption">Положение элементов условное. Два хоста на одном bridge соединены линией, три и более — общей точкой. Положение условное; VLAN и доступность не определяются.</p>
       </section>
       <footer class="footer"><span>© MINIDC / КОМАНДНЫЙ PET-ПРОЕКТ</span><span>PROXMOX · TERRAFORM · ANSIBLE</span></footer>
     </div>
