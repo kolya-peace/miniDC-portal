@@ -1,0 +1,81 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Топология — MiniDC Portal</title>
+  <link rel="stylesheet" href="{% static 'portal/style.css' %}">
+  <link rel="stylesheet" href="{% static 'portal/topology.css' %}">
+  <script src="{% static 'portal/theme.js' %}" defer></script>
+  <script src="{% static 'portal/topology.js' %}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#topology-main">Перейти к содержимому</a>
+  <aside class="sidebar" aria-label="Навигация по порталу">
+    <a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true">◈</span><span>MiniDC<span class="brand-subtitle"> / portal</span></span></a>
+    <div class="sidebar-label">НАВИГАЦИЯ <span>01 — 03</span></div>
+    <nav class="navigation" aria-label="Разделы">
+      <a href="{% url 'home' %}"><span class="nav-number">01</span> Обзор <span class="nav-arrow">↗</span></a>
+      <a href="{% url 'topology' %}" aria-current="page"><span class="nav-number">02</span> Топология <span class="nav-arrow">↗</span></a>
+      <a href="{% url 'home' %}#services"><span class="nav-number">03</span> Сервисы <span class="nav-arrow">↗</span></a>
+    </nav>
+    <div class="sidebar-bottom">
+      <button type="button" class="theme-toggle" aria-pressed="false" hidden><span class="theme-icon" aria-hidden="true">◐</span><span class="theme-label">Светлая тема</span><span class="theme-shortcut" aria-hidden="true">↗</span></button>
+      <div class="sidebar-note"><span>MINIDC / PORTFOLIO</span><p>Инфраструктура как код.<br>Командный pet-проект.</p></div>
+    </div>
+  </aside>
+  <main class="main" id="topology-main">
+    <div class="content topology-content">
+      <div class="topline"><span>MINIDC / ИНФРАСТРУКТУРА</span><span>ТОПОЛОГИЯ / 01</span></div>
+      <header class="topology-hero">
+        <p class="eyebrow muted">02 / ПОДКЛЮЧЕНИЯ</p>
+        <h1>Топология<span> проекта.</span></h1>
+        <p class="topology-intro">Подключения опубликованных VM и LXC к Proxmox bridge. Выберите bridge, чтобы выделить связанные хосты, или раскройте карточку для просмотра интерфейсов.</p>
+        <p class="topology-caveat">Линия показывает подключение интерфейса к bridge. VLAN, маршрутизация и сетевой доступ на этой схеме не определяются.</p>
+      </header>
+      <section class="topology-section-v2" aria-labelledby="map-title">
+        <div class="section-heading"><div><p class="eyebrow muted">BRIDGE / ИНТЕРФЕЙСЫ</p><h2 id="map-title">Карта подключений</h2></div><span class="heading-note">ДАННЫЕ ИЗ КАТАЛОГА</span></div>
+        <div class="topology-tools">
+          <div class="bridge-filters" aria-label="Фильтр по bridge">
+            <button type="button" class="bridge-filter active" data-filter="all" aria-pressed="true" hidden>Все</button>
+            {% for bridge in bridges %}<button type="button" class="bridge-filter" data-filter="{{ bridge.id }}" aria-pressed="false" hidden><span class="legend-dot" style="--bridge-color: {{ bridge.color }}" aria-hidden="true"></span>{{ bridge.name }}</button>{% endfor %}
+          </div>
+          <div class="topology-controls"><button type="button" data-action="open" hidden>Развернуть все</button><button type="button" data-action="close" hidden>Свернуть все</button></div>
+        </div>
+        <p class="filter-notice" role="status" aria-live="polite"></p>
+        <div class="diagram" id="topology-diagram">
+          <svg class="connection-layer" aria-hidden="true"></svg>
+          <section class="diagram-column bridge-column" aria-labelledby="bridges-title">
+            <h3 id="bridges-title" class="column-title">01 / PROXMOX BRIDGES</h3>
+            {% for bridge in bridges %}
+              <div class="bridge-node" id="bridge-{{ bridge.id }}" data-bridge-id="{{ bridge.id }}" style="--bridge-color: {{ bridge.color }}"><span class="legend-dot" aria-hidden="true"></span><span><strong>{{ bridge.name }}</strong><small>Proxmox bridge</small></span><span class="bridge-glyph" aria-hidden="true">◇</span></div>
+            {% empty %}<p class="diagram-empty">У опубликованных хостов нет интерфейсов, связанных с bridge.</p>{% endfor %}
+          </section>
+          <section class="diagram-column host-column" aria-labelledby="hosts-title">
+            <h3 id="hosts-title" class="column-title">02 / ХОСТЫ</h3>
+            {% for host in hosts %}
+              <article class="topology-host" data-host>
+                <details>
+                  <summary><span class="host-identity"><span class="host-kind">{{ host.get_node_type_display }}</span><strong>{{ host.name }}</strong><small>VMID {{ host.vmid }}</small></span><span class="summary-sign" aria-hidden="true"></span></summary>
+                  <div class="host-details"><p>{{ host.description|default:"Описание пока не добавлено." }}</p><h4>Интерфейсы</h4>
+                    {% for interface in host.topology_interfaces %}<div class="interface-row"><strong>{{ interface.name }}</strong><span>{% if interface.bridge %}{{ interface.bridge.name }}{% else %}Bridge не указан{% endif %}</span>{% if show_topology_ips and interface.ip_address %}<span class="interface-ip">{{ interface.ip_address }}</span>{% endif %}</div>{% empty %}<p>Интерфейсы не добавлены.</p>{% endfor %}
+                  </div>
+                </details>
+                <div class="host-ports" aria-label="Подключения хоста">
+                  {% for interface in host.topology_interfaces %}
+                    {% if interface.bridge_id %}<span class="port" data-bridge-id="{{ interface.bridge_id }}" style="--bridge-color: {{ interface.topology_color }}"><span class="legend-dot" aria-hidden="true"></span>{{ interface.name }} / {{ interface.bridge.name }}</span>{% else %}<span class="port port-unlinked">{{ interface.name }} / без bridge</span>{% endif %}
+                  {% empty %}<span class="port port-unlinked">Интерфейсы не добавлены</span>{% endfor %}
+                </div>
+              </article>
+            {% empty %}<p class="diagram-empty">Опубликованных хостов пока нет. Включите «Показывать на сайте» в админке.</p>{% endfor %}
+          </section>
+        </div>
+        <p class="topology-caption">Положение элементов условное. Цвета помогают отличать bridge и не обозначают VLAN или состояние устройств.</p>
+      </section>
+      <footer class="footer"><span>© MINIDC / КОМАНДНЫЙ PET-ПРОЕКТ</span><span>PROXMOX · TERRAFORM · ANSIBLE</span></footer>
+    </div>
+  </main>
+</body>
+</html>

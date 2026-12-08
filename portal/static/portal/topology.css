@@ -1,0 +1,27 @@
+.topology-content { max-width:1600px; }
+.topology-hero { padding:55px 0 42px; max-width:950px; }
+.topology-hero h1 { margin:16px 0; font-size:clamp(38px,3.8vw,64px); }
+.topology-intro { max-width:780px; color:var(--muted); font-size:14px; line-height:1.8; }
+.topology-caveat,.topology-caption { color:var(--muted); font-size:11px; line-height:1.7; }
+.topology-section-v2 { border-top:1px solid var(--line); padding:36px 0 50px; }
+.topology-tools { display:flex; flex-wrap:wrap; gap:15px; justify-content:space-between; align-items:center; margin:24px 0 8px; }
+.bridge-filters,.topology-controls { display:flex; gap:8px; flex-wrap:wrap; }
+.bridge-filter,.topology-controls button { display:inline-flex; align-items:center; gap:8px; background:var(--panel); color:var(--text); border:1px solid var(--line); padding:8px 11px; font:inherit; font-size:11px; cursor:pointer; }
+.bridge-filter[hidden],.topology-controls button[hidden] { display:none; }
+.bridge-filter:hover,.topology-controls button:hover,.bridge-filter.active { background:var(--surface); border-color:var(--text); }
+.legend-dot { flex:none; width:9px; height:9px; border-radius:50%; background:var(--bridge-color, var(--muted)); outline:1px solid var(--line); }
+.filter-notice { min-height:1em; margin:8px 0; color:var(--muted); font-size:11px; }
+.diagram { position:relative; isolation:isolate; display:grid; grid-template-columns:minmax(190px, .75fr) minmax(320px, 1.15fr); gap:clamp(100px, 15vw, 260px); padding:28px; border:1px solid var(--line); background:var(--panel); }
+.connection-layer { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; z-index:0; }
+.diagram-column { position:relative; z-index:1; display:flex; flex-direction:column; gap:14px; min-width:0; }
+.column-title { color:var(--muted); font-weight:400; font-size:10px; letter-spacing:.12em; margin:0 0 12px; }
+.bridge-node,.topology-host { border:1px solid var(--line); background:var(--surface); }
+.bridge-node { display:flex; align-items:center; gap:12px; padding:16px; border-left:3px solid var(--bridge-color); }
+.bridge-node strong,.bridge-node small { display:block; }.bridge-node strong { font-size:13px; }.bridge-node small { color:var(--muted); font-size:10px; }.bridge-glyph { margin-left:auto; font-size:18px; color:var(--muted); }
+.topology-host[hidden] { display:none; }.topology-host summary { display:flex; justify-content:space-between; align-items:center; gap:12px; cursor:pointer; list-style:none; padding:16px 18px; }.topology-host summary::-webkit-details-marker { display:none; }
+.host-identity { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }.host-identity strong { font-size:15px; }.host-identity small,.host-kind { color:var(--muted); font-size:10px; }.host-kind { border:1px solid var(--line); padding:4px 6px; }.summary-sign::after { content:'+'; color:var(--muted); font-size:20px; }details[open] .summary-sign::after { content:'−'; }
+.host-details { border-top:1px solid var(--line); padding:16px 18px; font-size:12px; color:var(--muted); }.host-details p { margin:0 0 16px; }.host-details h4 { color:var(--text); margin:0 0 12px; }.interface-row { display:flex; flex-wrap:wrap; gap:12px; padding:8px 0; border-top:1px solid var(--line); }.interface-row strong { color:var(--text); }.interface-ip { margin-left:auto; }
+.host-ports { display:flex; flex-wrap:wrap; gap:7px; padding:0 18px 15px; }.port { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); padding:5px 7px; font-size:10px; overflow-wrap:anywhere; }.port .legend-dot { width:7px; height:7px; }.port-unlinked { color:var(--muted); }.diagram-empty { color:var(--muted); font-size:12px; }.topology-caption { margin:14px 0 0; }
+.connection { fill:none; stroke-width:2; stroke-opacity:.72; vector-effect:non-scaling-stroke; }.connection.dim { stroke-opacity:.08; }.bridge-node.dim,.port.dim { opacity:.35; }
+@media (max-width:900px) { .diagram { grid-template-columns:1fr; gap:24px; padding:20px; }.bridge-column { display:flex; flex-direction:row; flex-wrap:wrap; }.bridge-column .column-title { width:100%; }.bridge-node { min-width:150px; }.connection-layer { display:none; }.topology-hero { padding:42px 0 30px; } }
+@media (prefers-reduced-motion:reduce) { .diagram * { transition:none !important; } }
