@@ -7,7 +7,7 @@
 .map-toolbar button { background:var(--surface); color:var(--text); border:1px solid var(--line); padding:7px 12px; font:inherit; font-size:11px; cursor:pointer; }
 .map-toolbar button[hidden] { display:none; }
 .map-toolbar button:hover { border-color:var(--text); }
-.map-viewport { position:relative; height:min(60vh, 650px); min-height:300px; overflow:hidden; background:#000; }
+.map-viewport { position:relative; height:min(60vh, 650px); min-height:300px; overflow:hidden; background:var(--bg); }
 .map-viewport-help { position:absolute; z-index:5; bottom:4px; left:12px; margin:0; color:var(--muted); font-size:10px; pointer-events:none; }
 .map-diagram { width:max(100%, 1050px); min-height:300px; padding:32px; border:0; background:transparent; }
 .map-group.map-ungrouped { padding:0; border:0; background:transparent; }
@@ -21,21 +21,15 @@
 .map-viewport { resize:vertical; }
 .map-shell:fullscreen .map-viewport,.map-shell.is-expanded .map-viewport { resize:none; }
 .map-card { width:280px; resize:both; overflow:auto; min-width:min(100%, 180px); min-height:70px; max-width:100%; }
-/* Фон рисуется на всей области просмотра, его начало синхронизируется с Panzoom. */
+/* Однотонный фон наследует цвет активной темы портала. */
 .map-viewport {
-    background-color: #000;
-    background-image:
-        linear-gradient(to right, #383838 1px, transparent 1px),
-        linear-gradient(to bottom, #383838 1px, transparent 1px);
-    background-size: var(--grid-step, 32px) var(--grid-step, 32px);
-    background-position: var(--grid-x, 0px) var(--grid-y, 0px);
-    background-repeat: repeat;
+    background: var(--bg);
     touch-action: none;
     cursor: grab;
 }
 .map-diagram { background: transparent; }
 .map-viewport.is-panning, .map-viewport.is-space-pan { cursor: grabbing; }
-.map-viewport-help { background:#000; padding:4px 6px; max-width:calc(100% - 24px); }
+.map-viewport-help { background:var(--bg); padding:4px 6px; max-width:calc(100% - 24px); }
 .map-summary strong { font-size:18px; }
 .map-diagram.map-ready .map-buckets { position:absolute; inset:0; display:block; pointer-events:none; z-index:2; }
 .map-diagram.map-ready .map-group { position:absolute; padding:0; overflow:visible; pointer-events:none; }
@@ -62,7 +56,7 @@
     transform:translate(-50%,-50%); border:1px solid var(--marker);
     border-radius:50%; background:transparent; color:var(--marker);
     pointer-events:auto; touch-action:none; cursor:move; }
-.map-junction-handle::after { content:''; position:absolute; width:8px; height:8px;
-    left:50%; top:50%; transform:translate(-50%,-50%); background:var(--marker); border-radius:50%; }
-.map-junction-handle:hover,.map-junction-handle:focus-visible { outline:2px solid var(--marker); outline-offset:3px; }
-.map-junction-handle[hidden] { display:none; }
+    .map-junction-handle::after { content:''; position:absolute; width:8px; height:8px;
+        left:50%; top:50%; transform:translate(-50%,-50%); background:var(--marker); border-radius:50%; }
+        .map-junction-handle:hover,.map-junction-handle:focus-visible { outline:2px solid var(--marker); outline-offset:3px; }
+        .map-junction-handle[hidden] { display:none; }
