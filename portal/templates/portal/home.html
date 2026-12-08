@@ -1,0 +1,120 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <title>MiniDC — инфраструктурный проект</title>
+    <link rel="stylesheet" href="{% static 'portal/style.css' %}">
+    <script src="{% static 'portal/theme.js' %}" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#overview">Перейти к содержимому</a>
+    <aside class="sidebar" aria-label="Навигация по порталу">
+        <a class="brand" href="#overview" aria-label="MiniDC Portal — к началу">
+            <span class="brand-mark" aria-hidden="true">◈</span>
+            <span>MiniDC<span class="brand-subtitle"> / portal</span></span>
+        </a>
+        <div class="sidebar-label">НАВИГАЦИЯ <span>01 — 03</span></div>
+        <nav class="navigation" aria-label="Разделы">
+	    <a href="#hosts">
+   		 <span class="nav-number">03</span>
+   		 Хосты
+   		 <span class="nav-arrow">↗</span>
+	    </a>	
+            <a href="#overview"><span class="nav-number">01</span> Обзор <span class="nav-arrow">↗</span></a>
+            <a href="#topology"><span class="nav-number">02</span> Архитектура <span class="nav-arrow">↗</span></a>
+            <a href="#services"><span class="nav-number">03</span> Сервисы <span class="nav-arrow">↗</span></a>
+        </nav>
+        <div class="sidebar-bottom">
+            <button type="button" class="theme-toggle" aria-pressed="false" hidden>
+                <span class="theme-icon" aria-hidden="true">◐</span>
+                <span class="theme-label">Светлая тема</span>
+                <span class="theme-shortcut" aria-hidden="true">↗</span>
+            </button>
+            <div class="sidebar-note"><span>MINIDC / PORTFOLIO</span><p>Инфраструктура как код.<br>Командный pet-проект.</p></div>
+        </div>
+    </aside>
+    <main class="main" id="overview">
+        <div class="content">
+            <div class="topline"><span>ИНФРАСТРУКТУРНЫЙ ПРОЕКТ</span><span>MINIDC / OVERVIEW</span></div>
+            <header class="hero">
+                <p class="eyebrow"><span class="tiny-square"></span> ВИРТУАЛЬНЫЙ ДАТА-ЦЕНТР</p>
+                <h1>Инфраструктура,<br><span>собранная в коде.</span></h1>
+                <p class="hero-copy">Командный pet-проект на базе Proxmox: виртуальные машины, сеть, автоматизация и сервисы в единой инфраструктуре.</p>
+                <div class="hero-actions"><a class="button primary" href="#topology">Исследовать проект <span>↘</span></a><a class="button secondary" href="#services">Каталог сервисов <span>↗</span></a></div>
+                <div class="tags" aria-label="Технологии"><span>PROXMOX VE</span><span>TERRAFORM</span><span>ANSIBLE</span><span>LINUX / WINDOWS</span></div>
+            </header>
+            <section id="topology" class="section topology-section" aria-labelledby="topology-title">
+                <div class="section-heading"><div><p class="eyebrow muted">01 / АРХИТЕКТУРА</p><h2 id="topology-title">Устройство MiniDC</h2></div><span class="heading-note">УПРОЩЁННЫЙ ОБЗОР</span></div>
+                <div class="topology-panel">
+                    <div class="panel-heading"><span>СЛОИ ИНФРАСТРУКТУРЫ</span><span>ОБЩАЯ СХЕМА / 01</span></div>
+                    <p class="topology-note">Схема показывает основные уровни проекта; подробная топология появится позже.</p>
+                    <div class="topology-flow" aria-label="Виртуализация, сеть и рабочие нагрузки">
+                        <div class="topology-node"><span class="node-index">01</span><span><strong>Proxmox VE</strong><small>Платформа виртуализации</small></span><span class="node-symbol" aria-hidden="true">▤</span></div>
+                        <div class="topology-line" aria-hidden="true"></div>
+                        <div class="topology-node"><span class="node-index">02</span><span><strong>Сеть</strong><small>Bridge · VLAN · маршрутизация</small></span><span class="node-symbol" aria-hidden="true">⌘</span></div>
+                        <div class="topology-line" aria-hidden="true"></div>
+                        <div class="topology-node"><span class="node-index">03</span><span><strong>VM и LXC</strong><small>Узлы и сервисы MiniDC</small></span><span class="node-symbol" aria-hidden="true">▧</span></div>
+                    </div>
+                </div>
+            </section>
+	    <section id="hosts" class="section" aria-labelledby="hosts-title">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow muted">УЗЛЫ / ИНФРАСТРУКТУРА</p>
+            <h2 id="hosts-title">Хосты проекта</h2>
+        </div>
+
+        <span class="heading-note">VM И КОНТЕЙНЕРЫ LXC</span>
+    </div>
+
+    <div class="service-list">
+        {% for host in hosts %}
+            <article class="service-card">
+                <div class="service-card-head">
+                    <span class="service-index">
+                        VMID / {{ host.vmid }}
+                    </span>
+
+                    <span class="service-status">
+                        {{ host.get_host_type_display }}
+                    </span>
+                </div>
+
+                <h3>{{ host.name }}</h3>
+
+                {% if host.description %}
+                    <p>{{ host.description }}</p>
+                {% else %}
+                    <p class="no-description">
+                        Описание пока не добавлено.
+                    </p>
+                {% endif %}
+            </article>
+        {% empty %}
+            <p class="empty-state">
+                Опубликованных хостов пока нет.
+            </p>
+        {% endfor %}
+    </div>
+</section>
+            <section id="services" class="section" aria-labelledby="services-title">
+                <div class="section-heading"><div><p class="eyebrow muted">02 / КАТАЛОГ</p><h2 id="services-title">Сервисы проекта</h2></div><span class="heading-note">СТАТУС УКАЗЫВАЕТСЯ ВРУЧНУЮ</span></div>
+                <div class="service-list">
+                    {% for service in services %}
+                    <article class="service-card">
+                        <div class="service-card-head"><span class="service-index">{{ forloop.counter|stringformat:"02d" }} / SERVICE</span><span class="service-status">{{ service.get_status_display }}</span></div>
+                        <h3>{{ service.name }}</h3>
+                        {% if service.description %}<p>{{ service.description }}</p>{% else %}<p class="no-description">Описание пока не добавлено.</p>{% endif %}
+                        {% if service.url %}<a class="service-link" href="{{ service.url }}" target="_blank" rel="noopener noreferrer">Открыть сервис <span aria-hidden="true">↗</span><span class="sr-only"> (откроется в новой вкладке)</span></a>{% else %}<span class="service-unavailable">Ссылка не указана</span>{% endif %}
+                    </article>
+                    {% empty %}<p class="empty-state">Сервисы пока не добавлены. Их можно создать в административном интерфейсе.</p>{% endfor %}
+                </div>
+            </section>
+            <footer class="footer"><span>© MINIDC / КОМАНДНЫЙ PET-ПРОЕКТ</span><span>PROXMOX · TERRAFORM · ANSIBLE</span></footer>
+        </div>
+    </main>
+</body>
+</html>
