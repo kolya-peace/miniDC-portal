@@ -71,3 +71,48 @@ class Host(models.Model):
     def __str__(self):
         return self.name
 
+class ProxmoxBridge(models.Model):
+    name = models.CharField(
+        "Название",
+        max_length=50,
+    )
+
+    comment = models.TextField(
+        "Комментарий",
+        blank=True,
+    )
+
+    def __str__(self):
+        return self.name
+
+class HostInterface(models.Model):
+    host = models.ForeignKey(
+        Host,
+        on_delete=models.CASCADE,
+        related_name="interfaces",
+        verbose_name="Хост",
+    )
+
+    name = models.CharField(
+        "Название интерфейса",
+        max_length=50,
+    )
+
+    bridge = models.ForeignKey(
+        ProxmoxBridge,
+        on_delete=models.PROTECT,
+        related_name="interfaces",
+        verbose_name="Bridge",
+        blank=True,
+        null=True,
+    )
+
+    ip_address = models.GenericIPAddressField(
+        "IP-адрес",
+        blank=True,
+        null=True,
+    )
+
+    def __str__(self):
+        return f"{self.host.name}: {self.name}"
+

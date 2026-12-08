@@ -92,6 +92,25 @@
                         Описание пока не добавлено.
                     </p>
                 {% endif %}
+		<div class="host-interfaces">
+    <h4>Интерфейсы</h4>
+
+    {% for interface in host.interfaces.all %}
+        <div class="host-interface">
+            <strong>{{ interface.name }}</strong>
+
+            {% if interface.bridge %}
+                <span>Bridge: {{ interface.bridge }}</span>
+            {% endif %}
+
+            {% if interface.ip_address %}
+                <span>IP: {{ interface.ip_address }}</span>
+            {% endif %}
+        </div>
+    {% empty %}
+        <p>Интерфейсы пока не добавлены.</p>
+    {% endfor %}
+</div>
             </article>
         {% empty %}
             <p class="empty-state">
