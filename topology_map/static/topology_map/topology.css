@@ -55,3 +55,14 @@
 
 /* Без JavaScript карта остаётся доступной через прокрутку. */
 .map-viewport { overflow:auto; }
+
+/* Stable HTML handles: SVG lines may be redrawn while pointer capture stays active. */
+.map-junction-handles { position:absolute; inset:0; z-index:3; pointer-events:none; }
+.map-junction-handle { position:absolute; width:26px; height:26px; padding:0;
+    transform:translate(-50%,-50%); border:1px solid var(--marker);
+    border-radius:50%; background:transparent; color:var(--marker);
+    pointer-events:auto; touch-action:none; cursor:move; }
+.map-junction-handle::after { content:''; position:absolute; width:8px; height:8px;
+    left:50%; top:50%; transform:translate(-50%,-50%); background:var(--marker); border-radius:50%; }
+.map-junction-handle:hover,.map-junction-handle:focus-visible { outline:2px solid var(--marker); outline-offset:3px; }
+.map-junction-handle[hidden] { display:none; }

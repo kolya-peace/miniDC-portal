@@ -122,3 +122,39 @@ class CanvasSaveTests(TestCase):
         self.assertEqual(self.send(revision=1, positions=positions).status_code, 200)
         response = self.client.get(reverse("topology"))
         self.assertEqual(response.context["layout"]["positions"][self.key], positions[self.key])
+
+    def make_bridge_junction(self):
+        from portal.models import Host, HostInterface, ProxmoxBridge
+        bridge = ProxmoxBridge.objects.create(name="vmbr-junction-test")
+        other = Host.objects.create(name="other-member", vmid=9803, host_type="vm", is_published=True)
+        HostInterface.objects.create(host=self.host, name="net0", bridge=bridge)
+        HostInterface.objects.create(host=self.host, name="net1", bridge=bridge)
+        HostInterface.objects.create(host=other, name="net0", bridge=bridge)
+        node = ProxmoxNode.objects.create(name="third-member", is_published=True)
+        node.bridges.add(bridge)
+        return bridge, node
+
+    def test_junction_coordinate_round_trip_and_conflict(self):
+        bridge, node = self.make_bridge_junction()
+        self.client.force_login(self.admin)
+        key = f"junction-{bridge.pk}"
+        position = {key: {"x": -320, "y": 470}}
+        self.assertEqual(self.send(positions=position).status_code, 200)
+        response = self.client.get(reverse("topology"))
+        self.assertEqual(response.context["layout"]["positions"][key], position[key])
+        self.assertEqual(self.send(positions=position).status_code, 409)
+        node.is_published = False
+        node.save()
+        # Two distinct published members, even with repeated ports, have no junction.
+        self.assertNotIn(key, self.client.get(reverse("topology")).context["layout"]["positions"])
+        self.assertEqual(self.send(revision=1, positions=position).status_code, 400)
+
+    def test_invalid_junction_data_is_rejected(self):
+        bridge, _ = self.make_bridge_junction()
+        self.client.force_login(self.admin)
+        key = f"junction-{bridge.pk}"
+        for value in ({"x": True, "y": 1}, {"x": 1.5, "y": 1},
+                      {"x": 20001, "y": 1}, {"x": 1, "y": 2, "w": 100, "h": 50}):
+            with self.subTest(value=value):
+                self.assertEqual(self.send(positions={key: value}).status_code, 400)
+        self.assertEqual(self.send(positions={"junction-99999": {"x": 1, "y": 2}}).status_code, 400)

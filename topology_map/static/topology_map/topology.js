@@ -69,6 +69,83 @@
     const panzoom = typeof Panzoom === 'function' ? Panzoom(world, {minScale:MIN_SCALE, maxScale:3, noBind:true, excludeClass:'panzoom-exclude'}) : null;
     let revision = saved.revision, editing = false, selected = 'all', frame = null, saving = false;
     const positions = Object.assign({}, saved.positions);
+    const junctions = new Map(), junctionHandles = new Map();
+    const handleLayer = document.createElement('div');
+    handleLayer.className = 'map-junction-handles'; world.append(handleLayer);
+
+    function junctionSnapshot(id, pointOnly) {
+        return {id, pointOnly, hub:{...junctions.get(id).hub},
+            members:new Set(junctions.get(id).members),
+            rects:new Map(elements.map(el=>[el, {...positions[el.dataset.layoutKey]}]))};
+    }
+    function moveJunction(snapshot, dx, dy) {
+        const proposed = new Map(), {hub, members, rects} = snapshot;
+        dx=Math.round(dx); dy=Math.round(dy);
+        const nextHub={x:Math.round(hub.x+dx), y:Math.round(hub.y+dy)};
+        if (Math.abs(nextHub.x)>20000 || Math.abs(nextHub.y)>20000) return;
+        if (!snapshot.pointOnly) {
+            for (const card of members) {
+                if (!card.closest('.map-group')) {
+                    const p=rects.get(card); proposed.set(card,{...p,x:p.x+dx,y:p.y+dy});
+                }
+            }
+            for (const group of groups) {
+                const children=[...group.querySelectorAll('.map-card')];
+                if (!children.some(card=>members.has(card))) continue;
+                const base=rects.get(group);
+                if (children.every(card=>members.has(card))) {
+                    proposed.set(group,{...base,x:base.x+dx,y:base.y+dy});
+                    continue;
+                }
+                // Grow a partially selected group without moving unrelated children in world space.
+                const local=children.map(card=>{
+                    const p=rects.get(card);
+                    return {card,p:{...p,x:p.x+(members.has(card)?dx:0),y:p.y+(members.has(card)?dy:0)}};
+                });
+                const sx=Math.min(0,...local.map(({p})=>p.x-20));
+                const sy=Math.min(0,...local.map(({p})=>p.y-45));
+                const w=Math.max(base.w-sx,...local.map(({card,p})=>p.x-sx+card.offsetWidth+20));
+                const h=Math.max(base.h-sy,...local.map(({card,p})=>p.y-sy+card.offsetHeight+55));
+                proposed.set(group,{...base,x:base.x+sx,y:base.y+sy,w:Math.ceil(w),h:Math.ceil(h)});
+                for (const {card,p} of local) proposed.set(card,{...p,x:p.x-sx,y:p.y-sy});
+            }
+        }
+        // Commit the entire move together; never distort spacing by clamping individual cards.
+        if ([...proposed.values()].some(p=>Math.abs(p.x)>20000 || Math.abs(p.y)>20000 || p.w>5000 || p.h>5000)) {
+            status.textContent='Достигнут предел размера группы или координат. Переместите точку отдельно с Alt.';
+            return;
+        }
+        for (const [el,p] of proposed) setRect(el,p);
+        positions[`junction-${snapshot.id}`]=nextHub;
+        schedule();
+    }
+    function makeJunctionHandle(id) {
+        const button=document.createElement('button');
+        button.type='button';button.className='map-junction-handle panzoom-exclude';
+        button.dataset.junctionId=id;button.hidden=true;
+        button.addEventListener('pointerdown',event=>{
+            if (!editing || saving || event.button!==0) return;
+            event.preventDefault();event.stopPropagation();
+            const snapshot=junctionSnapshot(id,event.altKey), x=event.clientX,y=event.clientY;
+            const scale=panzoom?panzoom.getScale():1;
+            button.setPointerCapture(event.pointerId);
+            const move=e=>{if(e.pointerId===event.pointerId)moveJunction(snapshot,(e.clientX-x)/scale,(e.clientY-y)/scale);};
+            const stop=()=>{
+                button.removeEventListener('pointermove',move);button.removeEventListener('pointerup',stop);
+                button.removeEventListener('pointercancel',stop);button.removeEventListener('lostpointercapture',stop);
+            };
+            button.addEventListener('pointermove',move);button.addEventListener('pointerup',stop);
+            button.addEventListener('pointercancel',stop);button.addEventListener('lostpointercapture',stop);
+        });
+        button.addEventListener('keydown',event=>{
+            if (!editing || saving || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) return;
+            event.preventDefault();event.stopPropagation();
+            const step=event.shiftKey?40:10;
+            moveJunction(junctionSnapshot(id,event.altKey),event.key==='ArrowLeft'?-step:event.key==='ArrowRight'?step:0,
+                event.key==='ArrowUp'?-step:event.key==='ArrowDown'?step:0);
+        });
+        handleLayer.append(button);junctionHandles.set(id,button);return button;
+    }
     if (!panzoom) { viewport.style.overflow = 'auto'; status.textContent = 'Panzoom не найден: доступна обычная прокрутка.'; }
     else {
         viewport.style.overflow = 'hidden';
@@ -123,10 +200,11 @@
         const bounds = world.getBoundingClientRect(), scale = panzoom ? panzoom.getScale() : 1;
         // SVG covers negative world coordinates as well as the original positive area.
         const roots = [...groups, ...cards.filter(el => !el.closest('.map-group'))];
-        const left = Math.min(0, ...roots.map(el => el.offsetLeft)) - 100;
-        const top = Math.min(0, ...roots.map(el => el.offsetTop)) - 100;
-        const right = Math.max(world.offsetWidth, ...roots.map(el => el.offsetLeft + el.offsetWidth)) + 100;
-        const bottom = Math.max(world.offsetHeight, ...roots.map(el => el.offsetTop + el.offsetHeight)) + 100;
+        const pinned=Object.entries(positions).filter(([key,p])=>key.startsWith('junction-') && Number.isFinite(p.x) && Number.isFinite(p.y)).map(([,p])=>p);
+        const left = Math.min(0, ...roots.map(el => el.offsetLeft),...pinned.map(p=>p.x)) - 100;
+        const top = Math.min(0, ...roots.map(el => el.offsetTop),...pinned.map(p=>p.y)) - 100;
+        const right = Math.max(world.offsetWidth, ...roots.map(el => el.offsetLeft + el.offsetWidth),...pinned.map(p=>p.x)) + 100;
+        const bottom = Math.max(world.offsetHeight, ...roots.map(el => el.offsetTop + el.offsetHeight),...pinned.map(p=>p.y)) + 100;
         layer.style.left = `${left}px`; layer.style.top = `${top}px`;
         layer.style.right = 'auto'; layer.style.bottom = 'auto';
         layer.style.width = `${right-left}px`; layer.style.height = `${bottom-top}px`;
@@ -140,8 +218,8 @@
             const seen = new Set();
             for (const port of card.querySelectorAll('[data-bridge-id]')) {
                 const id = port.dataset.bridgeId; if (seen.has(id)) continue; seen.add(id);
-                if (!bridgeMap.has(id)) bridgeMap.set(id, {color:getComputedStyle(port).getPropertyValue('--marker').trim(), points:[]});
-                bridgeMap.get(id).points.push(pt);
+                if (!bridgeMap.has(id)) bridgeMap.set(id, {color:getComputedStyle(port).getPropertyValue('--marker').trim(), points:[], members:[]});
+                bridgeMap.get(id).points.push(pt);bridgeMap.get(id).members.push(card);
             }
         }
         function line(a,b,color,dim,isExternal=false) {
@@ -151,15 +229,27 @@
             if (dim) el.classList.add('dim'); if (isExternal) el.classList.add('external'); layer.append(el);
             return {start,end};
         }
+        junctions.clear();
         for (const [id,group] of bridgeMap) {
             const p=group.points, dim=selected!=='all' && selected!==id;
             if (p.length===2) line(p[0],p[1],group.color,dim);
             if (p.length>=3) {
-                const hub={x:p.reduce((sum,v)=>sum+v.x,0)/p.length, y:Math.max(12,Math.min(...p.map(v=>v.top))-18)};
+                const stored=positions[`junction-${id}`];
+                const hub=stored && Number.isFinite(stored.x) && Number.isFinite(stored.y) ? stored :
+                    {x:p.reduce((sum,v)=>sum+v.x,0)/p.length, y:Math.min(...p.map(v=>v.top))-18};
+                junctions.set(id,{hub,members:group.members});
+                const handle=junctionHandles.get(id)||makeJunctionHandle(id);
+                handle.style.left=`${hub.x}px`;handle.style.top=`${hub.y}px`;
+                handle.style.setProperty('--marker',group.color);
+                const name=filters.find(button=>button.dataset.filter===id)?.textContent.trim()||`bridge ${id}`;
+                handle.title=`${name}: переместить подключённые объекты. Alt — только точку.`;
+                handle.setAttribute('aria-label',handle.title);
+                handle.hidden=!canEdit || !editing || dim;
                 for (const pt of p) line(pt,hub,group.color,dim);
                 const c=document.createElementNS(ns,'circle'); for (const [k,v] of Object.entries({cx:hub.x,cy:hub.y,r:5,fill:group.color})) c.setAttribute(k,v); c.classList.add('map-junction'); if(dim)c.classList.add('dim'); layer.append(c);
             }
         }
+        for (const [id,handle] of junctionHandles) if(!junctions.has(id))handle.hidden=true;
         for (const link of external) {
             const a=points.get(link.from),b=points.get(link.to); if(!a||!b)continue;
             const ends=line(a,b,null,selected!=='all',true); const label=document.createElementNS(ns,'text');
@@ -172,13 +262,14 @@
         if (!panzoom) return;
         sizeWorld();
         const scale=panzoom.getScale(), origin=world.getBoundingClientRect();
-        const visible=[...groups,...cards].filter(el=>!el.hidden);
+        const visible=[...groups,...cards,...junctionHandles.values()].filter(el=>!el.hidden);
         if(!visible.length) return;
         const rects=visible.map(el=>el.getBoundingClientRect());
-        const left=(Math.min(...rects.map(r=>r.left))-origin.left)/scale;
-        const top=(Math.min(...rects.map(r=>r.top))-origin.top)/scale;
-        const right=(Math.max(...rects.map(r=>r.right))-origin.left)/scale;
-        const bottom=(Math.max(...rects.map(r=>r.bottom))-origin.top)/scale;
+        const pinned=Object.entries(positions).filter(([key,p])=>key.startsWith('junction-') && Number.isFinite(p.x) && Number.isFinite(p.y)).map(([,p])=>p);
+        const left=Math.min((Math.min(...rects.map(r=>r.left))-origin.left)/scale,...pinned.map(p=>p.x-16));
+        const top=Math.min((Math.min(...rects.map(r=>r.top))-origin.top)/scale,...pinned.map(p=>p.y-16));
+        const right=Math.max((Math.max(...rects.map(r=>r.right))-origin.left)/scale,...pinned.map(p=>p.x+16));
+        const bottom=Math.max((Math.max(...rects.map(r=>r.bottom))-origin.top)/scale,...pinned.map(p=>p.y+16));
         const desired=Math.min(1,(viewport.clientWidth-64)/(right-left+32),(viewport.clientHeight-64)/(bottom-top+32));
         const zoom=Math.max(MIN_SCALE,desired);
         panzoom.zoom(zoom,{animate:false});
@@ -266,6 +357,7 @@
         for(const el of world.querySelectorAll('.map-drag,.map-resize'))el.hidden=!value;
         for(const filter of filters)filter.disabled=value;
         control('edit').hidden=value;control('save').hidden=!value;control('cancel').hidden=!value;
+        schedule();
     }
     if(panzoom){
         for(const button of toolbar)if(!['edit','save','cancel'].includes(button.dataset.mapAction))button.hidden=false;
@@ -326,11 +418,12 @@
         document.addEventListener('keydown',e=>{if(e.key==='Escape'&&shell.classList.contains('is-expanded')){shell.classList.remove('is-expanded');control('fullscreen').textContent='На весь экран';requestAnimationFrame(fit);}});
         if(canEdit){
             control('edit').hidden=false;
-            control('edit').addEventListener('click',()=>{applyFilter('all');setEditing(true);status.textContent='Перемещайте объекты за значок ⠿, изменяйте размер за ◢. Затем сохраните.';});
+            control('edit').addEventListener('click',()=>{applyFilter('all');setEditing(true);status.textContent='⠿ — переместить объект; ◢ — размер. Точка bridge — переместить подключённые объекты; Alt + точка — только точку. Затем сохраните.';});
             control('cancel').addEventListener('click',()=>window.location.reload());
             control('save').addEventListener('click',async()=>{
                 if(saving)return; saving=true;control('save').disabled=true;
                 const current=Object.fromEntries(elements.map(el=>[el.dataset.layoutKey,positions[el.dataset.layoutKey]]));
+                for(const id of junctions.keys())if(positions[`junction-${id}`])current[`junction-${id}`]=positions[`junction-${id}`];
                 try {const response=await fetch(world.dataset.saveUrl,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':document.querySelector('#map-csrf input[name=csrfmiddlewaretoken]').value},body:JSON.stringify({revision,positions:current})});
                     const data=await response.json();if(!response.ok)throw new Error(data.error||`Ошибка ${response.status}`);revision=data.revision;setEditing(false);status.textContent='Расположение сохранено для всех посетителей.';
                 }catch(error){status.textContent=`Не удалось сохранить: ${error.message}`;}finally{saving=false;control('save').disabled=false;}

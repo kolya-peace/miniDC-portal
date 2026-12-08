@@ -56,6 +56,12 @@ def topology_data():
     links = ExternalConnection.objects.filter(is_published=True, node__is_published=True, external__is_published=True).order_by("pk")
     external_links = [{"from": f"node-{link.node_id}", "to": f"external-{link.external_id}", "label": link.label} for link in links]
     valid_ids = {item["id"] for item in items} | {f"group-{gid}" for gid in groups if gid}
+    bridge_members = defaultdict(set)
+    for item in items:
+        for port in item["ports"]:
+            if port["bridge"]:
+                bridge_members[port["bridge"]["id"]].add(item["id"])
+    valid_ids |= {f"junction-{bid}" for bid, members in bridge_members.items() if len(members) >= 3}
     return buckets, sorted(bridges.values(), key=lambda b: (b["name"].casefold(), b["id"])), external_links, valid_ids
 
 
@@ -85,11 +91,15 @@ def save_layout(request):
             raise ValueError
         clean = {}
         for key, value in positions.items():
-            if not isinstance(value, dict) or set(value) != {"x", "y", "w", "h"}:
+            is_junction = key.startswith("junction-")
+            fields = {"x", "y"} if is_junction else {"x", "y", "w", "h"}
+            if not isinstance(value, dict) or set(value) != fields:
                 raise ValueError
-            if any(type(value[f]) is not int for f in ("x", "y", "w", "h")):
+            if any(type(value[f]) is not int for f in fields):
                 raise ValueError
-            if not (-20000 <= value["x"] <= 20000 and -20000 <= value["y"] <= 20000 and 100 <= value["w"] <= 5000 and 50 <= value["h"] <= 5000):
+            if not (-20000 <= value["x"] <= 20000 and -20000 <= value["y"] <= 20000):
+                raise ValueError
+            if not is_junction and not (100 <= value["w"] <= 5000 and 50 <= value["h"] <= 5000):
                 raise ValueError
             clean[key] = value
     except (ValueError, KeyError, TypeError, json.JSONDecodeError):
